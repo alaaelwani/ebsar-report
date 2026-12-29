@@ -531,10 +531,21 @@
       document.fonts.addEventListener("loadingdone", refit);
     }
     else { // any other slide that is taller than its screen is drawn slightly smaller
+      // A part centred in too little room grows upwards, over the title, which scrollHeight does not tell.
+      const covers = () => {
+        const head = !slide.matches(".bare, .thanks2") && [...slide.children].find((e) => e.querySelector("h1, h2"));
+        return head && [...slide.children].some((e) => e !== head && e.textContent.trim() && !e.matches(".media") && getComputedStyle(e).position !== "absolute"
+          && e.offsetTop < head.offsetTop + head.offsetHeight + (slide.matches(".always") ? 14 : -1) && e.offsetTop + e.offsetHeight > head.offsetTop + 1
+          && e.offsetLeft < head.offsetLeft + head.offsetWidth - 1 && e.offsetLeft + e.offsetWidth > head.offsetLeft + 1);
+      };
+      const tooTall = () => {
+        const text = slide.querySelector(":scope > .lp-main"), box = getComputedStyle(slide);
+        return text && text.offsetHeight > slide.clientHeight - parseFloat(box.paddingTop) - parseFloat(box.paddingBottom) + 2;
+      };
       const shrink = () => {
         slide.style.zoom = "";
         if (host.clientWidth <= 760) return;
-        for (let k = 0.98; k >= 0.8 && slide.scrollHeight > slide.clientHeight + 2; k -= 0.02) slide.style.zoom = k;
+        for (let k = 0.98; k >= 0.8 && (slide.scrollHeight > slide.clientHeight + 2 || covers() || tooTall()); k -= 0.02) slide.style.zoom = k;
       };
       new ResizeObserver(shrink).observe(host);
       root.querySelectorAll("img").forEach((i) => i.complete || i.addEventListener("load", shrink, { once: true }));
@@ -596,6 +607,9 @@
       .sp-quote { text-align: start; text-align-last: auto; }
       .sp-sig img { width: min(62cqw, 300px); }
     }
+    /* Ten boxes in rows of four: the unit goes under its number, as in .lp-nums, or it runs over the icon. */
+    @container (min-width: 1100px) { .page .pf-stats.n10 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .page .pf-stats.n10 b small { display: block; margin: 2px 0 0; font-size: .55em; }
     /* The index in chapters: one under the other on phones. */
     @container (max-width: 760px) {
       .page.page.page.toc2 { grid-template-rows: none; grid-auto-rows: max-content; align-content: start !important; }
